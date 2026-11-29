@@ -127,6 +127,12 @@ params:
     price: 5.49
     quantity: 1
     purpose: mounting
+  - item: 100 pcs aluminum M3 rivet nuts
+    description: Receiving end of mounting screws
+    link: https://www.aliexpress.us/item/3256803017922848.html
+    price: 3.55
+    quantity: 1
+    purpose: mounting
   - item: M3 x 8mm stainless pan head screws
     description: Used to secure screens to the mounts
     link: https://www.amazon.com/dp/B01BBOZGKC

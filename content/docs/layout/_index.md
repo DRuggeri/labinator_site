@@ -293,6 +293,7 @@ reboot -f
     * `root:???`
     * `boss:???`
   * grafana - `admin:admin`
+  * vnc - `boss`
 {{% /details %}}
 
 

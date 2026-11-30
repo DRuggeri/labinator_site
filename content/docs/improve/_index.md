@@ -85,8 +85,6 @@ Additional notes:
 
 ### VM Resilience
 
-### Labinator Is Too Big
-
 ### Weak Printed Mounts
 
 ### Policy-based Airgap
@@ -121,3 +119,10 @@ Things to document:
 * Noticing CPU cost of Loki
 * Designing for speed/SSD preservation
 * [Initial commit](https://github.com/DRuggeri/labinator_labwatch/commit/7edbec684939c268aa4950eb5fc0df4095253092)
+
+### Labinator Is Too Big
+While it's still pretty awesome that I can take Labinator on the road with me, the thing is just... unwieldy.
+It isn't especially huge, but it's too big to travel with and it was harder to design a [carry handle](/docs/models/carry-handle/) for than I wanted.
+Ideally, Labinator will fit in (robust) checked luggage so I can take it to other offices or to conferences.
+
+When labinator took a nose dive, I took the opportunity to build it afresh! This [new "double decker" design](/docs/subprojects/labwatch/) gave me enough surface space to work with while staying within the constraints of a suitcase!

@@ -20,7 +20,7 @@ The images trace cables with the color key of <span style="color:red">power</spa
 * IP: 192.168.122.1
 * Power: 5v port 1
 * Net: Port 8
-* OS: OpenWRT
+* OS: [FriendlyWRT](https://wiki.friendlyelec.com/wiki/index.php/NanoPi_R3S#Official_image) (FriendlyElec's OpenWRT build)
 * Location: Under top touchscreen
 {{% details title="Configuration" %}}
 * Passwords
@@ -36,14 +36,15 @@ wally' | passwd
 
 # Add post-init scripts here
 echo '
+exit 0
 ' > /etc/rc.local
 
 # Packages
-if [ `opkg list-installed | grep -c prometheus` -lt 1 ];then
+if [ "$(opkg list-installed | grep -c prometheus)" -lt 1 ]; then
   opkg install prometheus-node-exporter-lua prometheus-node-exporter-lua-nat_traffic prometheus-node-exporter-lua-netstat prometheus-node-exporter-lua-openwrt
 fi
 
-if [ `opkg list-installed | grep -c luci-mod-rpc` -lt 1 ];then
+if [ "$(opkg list-installed | grep -c luci-mod-rpc)" -lt 1 ]; then
   opkg install luci-mod-rpc
 fi
 
@@ -55,13 +56,13 @@ uci set dropbear.@dropbear[0].RootPasswordAuth='on'
 uci set network.lan.ipaddr='192.168.122.1'
 uci set dhcp.lan.ignore='1'
 
-# Ensure WAN is DHCP and LAN DHCP is off
+# Ensure WAN is DHCP
 uci set network.wan.proto='dhcp'
 
 # Set system params
 uci set system.@system[0].hostname='wally'
 uci set system.@system[0].zonename='UTC'
-uci delete system.@system[0].timezone
+uci del system.@system[0].timezone 2>/dev/null || true
 uci set system.ntp=timeserver
 uci set system.ntp.use_dhcp='0'
 uci set system.ntp.server='192.168.122.3'
@@ -73,31 +74,7 @@ uci set system.@system[0].log_ip='192.168.122.3'
 uci set system.@system[0].conloglevel='8'
 uci set system.@system[0].cronloglevel='5'
 
-# Default policies - LAN
-uci set firewall.@zone[0].input='DROP'
-uci set firewall.@zone[0].output='ACCEPT'
-uci set firewall.@zone[0].forward='ACCEPT'
-uci set firewall.@zone[0].log='1'
-
-# Default policies - WAN
-uci set firewall.@zone[1].input='DROP'
-uci set firewall.@zone[1].output='ACCEPT'
-uci set firewall.@zone[1].forward='DROP'
-uci set firewall.@zone[1].log='1'
-
-
-uci set network.wwan=interface
-uci set network.wwan.proto='dhcp'
-
-uci set firewall.wwan=zone
-uci set firewall.wwan.name='wwan'
-uci set firewall.wwan.masq='1'
-uci set firewall.wwan.log='1'
-uci set firewall.wwan.input='DROP'
-uci set firewall.wwan.output='ACCEPT'
-uci set firewall.wwan.forward='DROP'
-uci set firewall.wwan.network='wwan'
-
+# Wireless & WWAN interface
 uci set wireless.radio0=wifi-device
 uci set wireless.radio0.type='mac80211'
 uci set wireless.radio0.path='platform/usbhost/fd000000.usb/xhci-hcd.0.auto/usb1/1-1/1-1:1.0'
@@ -106,8 +83,8 @@ uci set wireless.radio0.band='5g'
 uci set wireless.radio0.country='US'
 uci set wireless.radio0.mode='sta'
 uci set wireless.radio0.cell_density='1'
-uci del wireless.radio0.disabled
-uci del wireless.radio0.htmode
+uci del wireless.radio0.disabled 2>/dev/null || true
+uci del wireless.radio0.htmode 2>/dev/null || true
 
 uci set wireless.wifi0=wifi-iface
 uci set wireless.wifi0.device='radio0'
@@ -117,12 +94,75 @@ uci set wireless.wifi0.ifname='wifi0'
 uci set wireless.wifi0.encryption='psk2'
 uci set wireless.wifi0.ssid='Danimal-Guest'
 uci set wireless.wifi0.key='REDACTED'
-### Restart radio0
 
+uci set network.wwan=interface
+uci set network.wwan.proto='dhcp'
 uci set network.wwan.device='wifi0'
-### Restart wwan network interface
 
-# Allow Web UI on all interfaces
+# Node exporter
+uci set prometheus-node-exporter-lua.main.listen_interface='lan'
+uci set prometheus-node-exporter-lua.main.listen_port='9100'
+
+# Commit network/wireless/system/dropbear/prometheus BEFORE validating firewall
+uci commit
+
+cat << 'EOF' > /root/setup-firewall.sh
+#!/bin/sh
+set -ex
+
+BACKUP="/tmp/firewall.backup.$(date +%s)"
+cp /etc/config/firewall "$BACKUP"
+echo "[*] Backed up current firewall config to $BACKUP"
+
+# 1. Clear any uncommitted UCI state and write clean base UCI sections
+rm -f /tmp/.uci/firewall
+cat << 'BASE' > /etc/config/firewall
+config defaults
+	option input 'DROP'
+	option output 'ACCEPT'
+	option forward 'DROP'
+	option synflood_protect '1'
+
+config zone
+	option name 'lan'
+	list network 'lan'
+	option input 'DROP'
+	option output 'ACCEPT'
+	option forward 'DROP'
+	option log '1'
+
+config zone
+	option name 'wan'
+	list network 'wan'
+	list network 'wan6'
+	option input 'DROP'
+	option output 'ACCEPT'
+	option forward 'DROP'
+	option masq '1'
+	option mtu_fix '1'
+	option log '1'
+BASE
+
+# 2. Configure WWAN zone (idempotent named section)
+uci set firewall.wwan=zone
+uci set firewall.wwan.name='wwan'
+uci set firewall.wwan.masq='1'
+uci set firewall.wwan.log='1'
+uci set firewall.wwan.input='DROP'
+uci set firewall.wwan.output='ACCEPT'
+uci set firewall.wwan.forward='DROP'
+uci set firewall.wwan.network='wwan'
+
+# 3. Allow ONLY Boss (192.168.122.3) out to WAN
+uci add firewall rule
+uci set firewall.@rule[-1].name='Allow-Boss-WAN'
+uci set firewall.@rule[-1].src='lan'
+uci set firewall.@rule[-1].src_ip='192.168.122.3'
+uci set firewall.@rule[-1].dest='wan'
+uci set firewall.@rule[-1].proto='all'
+uci set firewall.@rule[-1].target='ACCEPT'
+
+# 4. Router INPUT rules (LuCI on all interfaces, SSH & Node Exporter on LAN)
 uci add firewall rule
 uci set firewall.@rule[-1].name='Web-UI'
 uci set firewall.@rule[-1].proto='tcp'
@@ -130,121 +170,12 @@ uci set firewall.@rule[-1].src='*'
 uci set firewall.@rule[-1].dest_port='443'
 uci set firewall.@rule[-1].target='ACCEPT'
 
-# Allow SSH on LAN interface
 uci add firewall rule
 uci set firewall.@rule[-1].name='LAN-SSH'
 uci set firewall.@rule[-1].proto='tcp'
 uci set firewall.@rule[-1].src='lan'
 uci set firewall.@rule[-1].dest_port='22'
 uci set firewall.@rule[-1].target='ACCEPT'
-
-# Allow port 22 on outside for port forward to boss
-uci add firewall rule
-uci set firewall.@rule[-1].name='Boss-SSH'
-uci set firewall.@rule[-1].proto='tcp'
-uci set firewall.@rule[-1].src='wan'
-uci set firewall.@rule[-1].dest_port='22'
-uci set firewall.@rule[-1].target='ACCEPT'
-uci add firewall redirect
-uci set firewall.@redirect[-1].dest='lan'
-uci set firewall.@redirect[-1].target='DNAT'
-uci set firewall.@redirect[-1].name='Boss SSH'
-uci set firewall.@redirect[-1].proto='tcp'
-uci set firewall.@redirect[-1].src='wan'
-uci set firewall.@redirect[-1].src_dport='22'
-uci set firewall.@redirect[-1].dest_ip='192.168.122.3'
-
-# Grafana port 3000 to boss
-uci add firewall rule
-uci set firewall.@rule[-1].name='Grafana'
-uci set firewall.@rule[-1].proto='tcp'
-uci set firewall.@rule[-1].src='wan'
-uci set firewall.@rule[-1].dest_port='3000'
-uci set firewall.@rule[-1].target='ACCEPT'
-uci add firewall redirect
-uci set firewall.@redirect[-1].dest='lan'
-uci set firewall.@redirect[-1].target='DNAT'
-uci set firewall.@redirect[-1].name='Boss Grafana'
-uci set firewall.@redirect[-1].proto='tcp'
-uci set firewall.@redirect[-1].src='wan'
-uci set firewall.@redirect[-1].src_dport='3000'
-uci set firewall.@redirect[-1].dest_ip='192.168.122.3'
-
-# Loki port 3100 to boss
-uci add firewall rule
-uci set firewall.@rule[-1].name='Loki'
-uci set firewall.@rule[-1].proto='tcp'
-uci set firewall.@rule[-1].src='wan'
-uci set firewall.@rule[-1].dest_port='3000'
-uci set firewall.@rule[-1].target='ACCEPT'
-uci add firewall redirect
-uci set firewall.@redirect[-1].dest='lan'
-uci set firewall.@redirect[-1].target='DNAT'
-uci set firewall.@redirect[-1].name='Boss Loki'
-uci set firewall.@redirect[-1].proto='tcp'
-uci set firewall.@redirect[-1].src='wan'
-uci set firewall.@redirect[-1].src_dport='3100'
-uci set firewall.@redirect[-1].dest_ip='192.168.122.3'
-
-# VNC 5900 to boss
-uci add firewall rule
-uci set firewall.@rule[-1].name='VNC'
-uci set firewall.@rule[-1].proto='tcp'
-uci set firewall.@rule[-1].src='wan'
-uci set firewall.@rule[-1].dest_port='5900'
-uci set firewall.@rule[-1].target='ACCEPT'
-uci add firewall redirect
-uci set firewall.@redirect[-1].dest='lan'
-uci set firewall.@redirect[-1].target='DNAT'
-uci set firewall.@redirect[-1].name='Boss VNC'
-uci set firewall.@redirect[-1].proto='tcp'
-uci set firewall.@redirect[-1].src='wan'
-uci set firewall.@redirect[-1].src_dport='5900'
-uci set firewall.@redirect[-1].dest_ip='192.168.122.3'
-
-# Prometheus 9090 to boss
-uci add firewall rule
-uci set firewall.@rule[-1].name='Prometheus'
-uci set firewall.@rule[-1].proto='tcp'
-uci set firewall.@rule[-1].src='wan'
-uci set firewall.@rule[-1].dest_port='9090'
-uci set firewall.@rule[-1].target='ACCEPT'
-uci add firewall redirect
-uci set firewall.@redirect[-1].dest='lan'
-uci set firewall.@redirect[-1].target='DNAT'
-uci set firewall.@redirect[-1].name='Boss Prometheus'
-uci set firewall.@redirect[-1].proto='tcp'
-uci set firewall.@redirect[-1].src='wan'
-uci set firewall.@redirect[-1].src_dport='9090'
-uci set firewall.@redirect[-1].dest_ip='192.168.122.3'
-
-# VNC to the hosts
-for i in $(seq 1 6);do
-  IP="192.168.122.1${i}"
-  for j in $(seq 1 9);do
-    PORT="59${i}${j}"
-    VNCPORT=$((5900 + j))
-    uci add firewall rule
-    uci set firewall.@rule[-1].name="Lab VNC $PORT"
-    uci set firewall.@rule[-1].proto="tcp"
-    uci set firewall.@rule[-1].src="wan"
-    uci set firewall.@rule[-1].dest_port="$PORT"
-    uci set firewall.@rule[-1].target="ACCEPT"
-    uci add firewall redirect
-    uci set firewall.@redirect[-1].dest="lan"
-    uci set firewall.@redirect[-1].target="DNAT"
-    uci set firewall.@redirect[-1].name="Lab VNC $PORT"
-    uci set firewall.@redirect[-1].proto="tcp"
-    uci set firewall.@redirect[-1].src="wan"
-    uci set firewall.@redirect[-1].src_dport="$PORT"
-    uci set firewall.@redirect[-1].dest_ip="$IP"
-    uci set firewall.@redirect[-1].dest_port="$VNCPORT"
-  done
-done
-
-# Node exporter
-uci set prometheus-node-exporter-lua.main.listen_interface='lan'
-uci set prometheus-node-exporter-lua.main.listen_port='9100'
 
 uci add firewall rule
 uci set firewall.@rule[-1].name='Node Exporter'
@@ -253,9 +184,88 @@ uci set firewall.@rule[-1].src='lan'
 uci set firewall.@rule[-1].dest_port='9100'
 uci set firewall.@rule[-1].target='ACCEPT'
 
+# 5. Port forwards to Boss (192.168.122.3) - DNAT redirects only
+for SPEC in \
+  "Boss SSH:22:22" \
+  "Boss Grafana:3000:3000" \
+  "Boss Loki:3100:3100" \
+  "Boss VNC:5900:5900" \
+  "Boss Prometheus:9090:9090"
+do
+  NAME="${SPEC%%:*}"
+  REST="${SPEC#*:}"
+  SPORT="${REST%%:*}"
+  DPORT="${REST##*:}"
+
+  uci add firewall redirect
+  uci set firewall.@redirect[-1].name="$NAME"
+  uci set firewall.@redirect[-1].src='wan'
+  uci set firewall.@redirect[-1].src_dport="$SPORT"
+  uci set firewall.@redirect[-1].dest='lan'
+  uci set firewall.@redirect[-1].dest_ip='192.168.122.3'
+  uci set firewall.@redirect[-1].dest_port="$DPORT"
+  uci set firewall.@redirect[-1].proto='tcp'
+  uci set firewall.@redirect[-1].target='DNAT'
+done
+
+# 6. Lab VNC port forwards (192.168.122.11 - 192.168.122.69)
+for i in $(seq 1 6); do
+  IP="192.168.122.1${i}"
+  for j in $(seq 1 9); do
+    PORT="59${i}${j}"
+    VNCPORT=$((5900 + j))
+
+    uci add firewall redirect
+    uci set firewall.@redirect[-1].name="Lab VNC $PORT"
+    uci set firewall.@redirect[-1].src='wan'
+    uci set firewall.@redirect[-1].src_dport="$PORT"
+    uci set firewall.@redirect[-1].dest='lan'
+    uci set firewall.@redirect[-1].dest_ip="$IP"
+    uci set firewall.@redirect[-1].dest_port="$VNCPORT"
+    uci set firewall.@redirect[-1].proto='tcp'
+    uci set firewall.@redirect[-1].target='DNAT'
+  done
+done
+
+# 7. Commit to /etc/config/firewall and validate syntax BEFORE applying
+uci commit firewall
+echo "[*] Validating ruleset with fw4 check..."
+if ! fw4 check; then
+  echo "[!] Validation failed! Restoring $BACKUP..."
+  cp "$BACKUP" /etc/config/firewall
+  exit 1
+fi
+
+# 8. Start 60-second dead-man's rollback timer before reloading live firewall
+(
+  sleep 60
+  if [ -f "$BACKUP" ]; then
+    cp "$BACKUP" /etc/config/firewall
+    /etc/init.d/firewall restart
+    logger -t firewall-failsafe "Reverted firewall config from $BACKUP after timeout"
+  fi
+) &
+ROLLBACK_PID=$!
+
+echo "[*] Reloading firewall..."
+/etc/init.d/firewall restart
+echo f > /proc/net/nf_conntrack 2>/dev/null || true
+
+echo ""
+echo "[+] Firewall applied! You have 60 seconds to confirm access."
+echo "[+] Press ENTER now to confirm and cancel the automatic rollback:"
+read -r _
+kill "$ROLLBACK_PID" 2>/dev/null || true
+rm -f "$BACKUP"
+echo "[+] Confirmed! Backup removed and new firewall configuration is permanent."
+EOF
+
+chmod +x /root/setup-firewall.sh && /root/setup-firewall.sh
 
 uci commit
-reboot -f
+sync
+reboot
+
 ```
 {{% /details %}}
 

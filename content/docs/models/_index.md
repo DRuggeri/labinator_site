@@ -22,8 +22,8 @@ Since I had lots of experience with Sketchup, and because these are simple geome
 * [Cheap digital calipers](https://www.amazon.com/dp/B000GSLKIW)
 * [Sketchup Free](https://www.sketchup.com/en/plans-and-pricing/sketchup-free) (the 2017 version - before they closed it off!)
 * [Ultimaker Cura](https://ultimaker.com/software/ultimaker-cura/) slicer
-* [Ender 3 Pro](https://www.creality.com/products/ender-3-pro-3d-printer) 3D printer
-* [Layerneer Bed Weld](https://www.amazon.com/dp/B079984GV5) to keep those prints down!
+* ~~[Ender 3 Pro](https://www.creality.com/products/ender-3-pro-3d-printer)~~ [Creality K2 Plus](https://store.creality.com/products/creality-k2-plus-combo-3d-printer) 3D printer
+* ~~[Layerneer Bed Weld](https://www.amazon.com/dp/B079984GV5) to keep those prints down!~~ Less important with the K2 Plus!
 * A highly advanced and complex [calculator application](https://apps.microsoft.com/detail/9wzdncrfhvn5)
 
 #### The Models

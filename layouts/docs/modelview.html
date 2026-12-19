@@ -1,4 +1,10 @@
 {{ define "main" }}
+  {{ $modelstats := dict }}
+  {{ with site.GetPage "/docs/models" }}
+    {{ with .Resources.Get "modelstats.yaml" }}
+      {{ $modelstats = . | transform.Unmarshal }}
+    {{ end }}
+  {{ end }}
   <div class='hx-mx-auto hx-flex {{ partial "utils/page-width" . }}'>
     {{ partial "sidebar.html" (dict "context" .) }}
     {{ partial "toc.html" . }}
@@ -12,7 +18,7 @@
           <table class="modelstats">
             <tr><th colspan=2>Info</th></tr>
             <tr><td>Download:</td><td><a href="../../../models/{{ $baseName }}.skp">Sketchup</a> <a href="../../../models/{{ $baseName }}.stl">STL</a></td></tr>
-            {{ with $info := index .Site.Data.modelstats $baseName }}
+            {{ with $info := index $modelstats $baseName }}
             {{ $cpm := 0.0566865671641791 }}
             <tr><td>Print time</td><td>
               {{ with strings.Split .time ":"}}
@@ -26,7 +32,7 @@
             {{ end }}
           </table>
 
-          {{ with $info := index .Site.Data.modelstats $baseName }}
+          {{ with $info := index $modelstats $baseName }}
             {{ .content | transform.Markdownify }}
           {{ end }}
 

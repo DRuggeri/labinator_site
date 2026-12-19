@@ -403,3 +403,15 @@ Mounting Lug:
     Like most other things, it took a few prototypes to get it right... and I realized during prototyping that my original goal of creating two lugs and making a U-shaped handle.
     Just wouldn't work because of the bolt heads on the back of the board interfering.
     So, we're just gonna have to YOLO it with a single lug in the center of the board!
+
+ESP32Case:
+  time: 00:12:45
+  filament: 2.87
+  quantity: 1
+  prototypes: 2
+  content: |-
+    This case is designed to house an ESP32 module securely - and came from [MeMaddo's design](https://makerworld.com/en/models/1891997-esp32-wroom-case#profileId-2026794).
+    It allows proper ventilation while keeping the module protected and I made a small modification to allow the soldered on LED lead to poke out just above the USB port.
+
+    Since this one was pre-designed and available on makerworld, I really didn't need to deal with protypes.
+    My one minor adjustment was easy enough to just "eye up", and sure enough, it fit fine.

@@ -4,6 +4,7 @@ module:
   # - path: github.com/colinwilson/lotusdocs
   # - path: github.com/gohugoio/hugo-mod-bootstrap-scss/v5
 
+timeout: 10m
 
 title: Labinator
 baseURL: https://labinator.bitnebula.com/

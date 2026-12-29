@@ -6,7 +6,7 @@ layout: hextra-home
 {{< hextra/hero-container
   image="/images/landing-v2.png"
   imageTitle="Labinator"
-  imageWidth="999999"
+  imageWidth="75%"
 >}}
 
 <div class="hx-mt-6 hx-mb-6">

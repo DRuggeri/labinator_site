@@ -18,6 +18,12 @@ Well, if I'm building it from the ground up, I might as well make some changes!
 ### End of '25
 Well... labinator got bumped. Literally.
 
+{{<gallery_column folder="images/bumped/" randomize=false uniqueID="bumped" scale=100% columns="5" gap=10 showAlt=true >}}
+
+The carnage to the lab node and screen holsters was... complete. PLA is too brittle to tolerate a fall from a cart.
+
+It shall... rise again.
+
 
 ### Mid '25
 After launching Labinator, some stuff didn't work well or at all (notably: the first on in the list below was a breaker) so I lugged the lab back to my lab so I could hack on it some more.

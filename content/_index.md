@@ -4,7 +4,7 @@ layout: hextra-home
 ---
 
 {{< hextra/hero-container
-  image="/images/landing.png"
+  image="/images/landing-v2.png"
   imageTitle="Labinator"
   imageWidth="999999"
 >}}

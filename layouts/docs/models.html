@@ -9,17 +9,32 @@
           {{ if .Title }}<h1>{{ .Title }}</h1>{{ end }}
           {{ .Content }}
 
+          <script src="/js/jquery-3.7.1.min.js"></script>
           <div class="modelmap">
-            {{ readFile "static/images/models.svg" | safeHTML }}
-            <div id="highlighted">&nbsp;</div>
-            <script src="/js/jquery-3.7.1.min.js"></script>
+            {{ readFile "static/images/models-v2.svg" | safeHTML }}
+            <div id="highlighted-v2">&nbsp;</div>
             <script>
-              $("g").each(function() {
+              $("svg g", document.currentScript.parentElement).each(function() {
                 var tgt = this.getAttribute("inkscape:label")
                 if (tgt != null && tgt != "Image") {
                   this.onclick = function() { window.location.href = `#${tgt}`; };
-                  this.onmouseover = function() { document.getElementById("highlighted").innerHTML = tgt }
-                  this.onmouseout = function() { document.getElementById("highlighted").innerHTML = "&nbsp;" }
+                  this.onmouseover = function() { document.getElementById("highlighted-v2").innerHTML = tgt }
+                  this.onmouseout = function() { document.getElementById("highlighted-v2").innerHTML = "&nbsp;" }
+                }
+              });
+            </script>
+          </div>
+
+          <div class="modelmap">
+            {{ readFile "static/images/models-v1.svg" | safeHTML }}
+            <div id="highlighted-v1">&nbsp;</div>
+            <script>
+              $("svg g", document.currentScript.parentElement).each(function() {
+                var tgt = this.getAttribute("inkscape:label")
+                if (tgt != null && tgt != "Image") {
+                  this.onclick = function() { window.location.href = `#${tgt}`; };
+                  this.onmouseover = function() { document.getElementById("highlighted-v1").innerHTML = tgt }
+                  this.onmouseout = function() { document.getElementById("highlighted-v1").innerHTML = "&nbsp;" }
                 }
               });
             </script>

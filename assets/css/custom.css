@@ -11,7 +11,8 @@
     fill: #ffffff !important;
     fill-opacity: .30 !important;
     stroke: hsl(var(--primary-hue) var(--primary-saturation) calc(calc(var(--primary-lightness) / 50) * 45) / var(--tw-text-opacity)) !important;
-    stroke-width: 10 !important;
+    vector-effect: non-scaling-stroke;
+    stroke-width: 2px !important;
 }
 
 .modelinfo {

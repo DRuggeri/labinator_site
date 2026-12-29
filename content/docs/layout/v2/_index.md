@@ -1,5 +1,5 @@
 ---
-Title: Layout and Systems
+Title: Layout and Systems v2
 Weight: 3
 ---
 <style>
@@ -21,7 +21,7 @@ The images trace cables with the color key of <span style="color:red">power</spa
 * Power: 5v port 1
 * Net: Port 8
 * OS: [FriendlyWRT](https://wiki.friendlyelec.com/wiki/index.php/NanoPi_R3S#Official_image) (FriendlyElec's OpenWRT build)
-* Location: Under top touchscreen
+* Location: Left side of bottom board
 {{% details title="Configuration" %}}
 * Passwords
   * root - `root:wally`
@@ -47,6 +47,16 @@ fi
 if [ "$(opkg list-installed | grep -c luci-mod-rpc)" -lt 1 ]; then
   opkg install luci-mod-rpc
 fi
+
+if [ "$(opkg list-installed | grep -c luci-proto-wireguard)" -lt 1 ]; then
+  opkg install wireguard-tools luci-proto-wireguard
+fi
+
+if [ "$(opkg list-installed | grep -c mt7601u)" -lt 1 ]; then
+  opkg install kmod-mt7601u mt7601u-firmware
+  test -f /lib/firmware/mt7601u.bin || ln -sf /lib/firmware/mediatek/mt7601u.bin /lib/firmware/mt7601u.bin
+fi
+
 
 # Login
 uci set dropbear.@dropbear[0].PasswordAuth='on'
@@ -75,29 +85,53 @@ uci set system.@system[0].conloglevel='8'
 uci set system.@system[0].cronloglevel='5'
 
 # Wireless & WWAN interface
-uci set wireless.radio0=wifi-device
+uci del network.wwan.device 2>/dev/null || true
+uci set network.wwan=interface
+uci set network.wwan.proto='dhcp'
+uci commit network
+
+uci set wireless.radio0='wifi-device'
 uci set wireless.radio0.type='mac80211'
 uci set wireless.radio0.path='platform/usbhost/fd000000.usb/xhci-hcd.0.auto/usb1/1-1/1-1:1.0'
+uci set wireless.radio0.band='2g'
 uci set wireless.radio0.channel='auto'
-uci set wireless.radio0.band='5g'
 uci set wireless.radio0.country='US'
-uci set wireless.radio0.mode='sta'
-uci set wireless.radio0.cell_density='1'
 uci del wireless.radio0.disabled 2>/dev/null || true
-uci del wireless.radio0.htmode 2>/dev/null || true
+uci del wireless.radio0.mode 2>/dev/null || true
 
-uci set wireless.wifi0=wifi-iface
+uci set wireless.wifi0='wifi-iface'
 uci set wireless.wifi0.device='radio0'
 uci set wireless.wifi0.mode='sta'
 uci set wireless.wifi0.network='wwan'
-uci set wireless.wifi0.ifname='wifi0'
 uci set wireless.wifi0.encryption='psk2'
 uci set wireless.wifi0.ssid='Danimal-Guest'
 uci set wireless.wifi0.key='REDACTED'
+uci del wireless.wifi0.ifname 2>/dev/null || true
+uci commit wireless
 
-uci set network.wwan=interface
-uci set network.wwan.proto='dhcp'
-uci set network.wwan.device='wifi0'
+# Wireguard
+if [ ! -f /etc/wireguard/wgclient.key ];then
+  test -d /etc/wireguard || mkdir /etc/wireguard
+  touch /etc/wireguard/wgclient.key
+  chmod 600 /etc/wireguard/wgclient.key
+  wg genkey | tee /etc/wireguard/wgclient.key | wg pubkey > /etc/wireguard/wgclient.pub
+fi
+
+uci -q delete network.wg0
+uci set network.wg0="interface"
+uci set network.wg0.proto="wireguard"
+uci set network.wg0.private_key="$(cat /etc/wireguard/wgclient.key)"
+uci add_list network.wg0.addresses="192.168.254.6/32"
+
+uci -q delete network.wgpeer
+uci set network.wgpeer="wireguard_wg0"
+uci set network.wgpeer.description="WAN-Tunnel-Peer"
+uci set network.wgpeer.public_key="+E5owoaF8yPAsbpui9KxXT55FmxuuUcH907MUPDseAU="
+uci set network.wgpeer.endpoint_host="bitnebula.com"
+uci set network.wgpeer.endpoint_port="51194"
+uci set network.wgpeer.route_allowed_ips="1"
+uci set network.wgpeer.persistent_keepalive="25"
+uci add_list network.wgpeer.allowed_ips="192.168.254.2/32"
 
 # Node exporter
 uci set prometheus-node-exporter-lua.main.listen_interface='lan'
@@ -105,6 +139,10 @@ uci set prometheus-node-exporter-lua.main.listen_port='9100'
 
 # Commit network/wireless/system/dropbear/prometheus BEFORE validating firewall
 uci commit
+uci commit network
+/etc/init.d/network reload
+ifdown wg0
+ifup wg0
 
 cat << 'EOF' > /root/setup-firewall.sh
 #!/bin/sh
@@ -262,6 +300,14 @@ EOF
 
 chmod +x /root/setup-firewall.sh && /root/setup-firewall.sh
 
+uci -q del_list firewall.@zone[1].network=wg0
+uci add_list firewall.@zone[1].network=wg0
+uci -q del_list firewall.@zone[1].network=wwan
+uci add_list firewall.@zone[1].network=wwan
+uci commit firewall
+/etc/init.d/firewall reload
+wifi reload
+
 uci commit
 sync
 reboot
@@ -272,11 +318,11 @@ reboot
 ### Boss
 {{<image path="images/layout-export-boss.png" height=250 class="layoutpic">}}
 * IP: 192.168.122.3
-* Power: 12v port 10
+* Power: 12v port 2
 * Relay: Port 7
 * Net: Port 7
 * OS: Debian GNU Linux
-* Location: Under bottom touchscreen
+* Location: Back right of bottom board
 {{% details title="Ports" %}}
 * USB side, top: USB Hub
   * Hub port 1: Wally FTDI (top port)
@@ -300,8 +346,8 @@ reboot
   * 9090/tcp: prometheus
 * Passwords
   * users
-    * `root:???`
-    * `boss:???`
+    * `root:l@b1naTor`
+    * `boss:boss`
   * grafana - `admin:admin`
   * vnc - `boss`
 {{% /details %}}
@@ -310,10 +356,10 @@ reboot
 ### Switch
 {{<image path="images/layout-export-switch.png" height=250 class="layoutpic">}}
 * IP: 192.168.2.2
-* Power: 12v port 2
+* Power: 12v port 3
 * Net: N/A
 * OS: N/A
-* Location: Bottom right of lab
+* Location: Front right of bottom board
 {{% details title="Configuration" %}}
 * Passwords
   * `admin:admin`
@@ -326,61 +372,61 @@ reboot
 * Power: 12v hardwired
 * Net: N/A
 * OS: [custom](/docs/subprojects/relayinator/)
-* Location: Center bottom of lab
+* Location: Middle left of bottom board
 
 
 ### Statusinator
 {{<image path="images/layout-export-statusinator.png" height=250 class="layoutpic">}}
 * IP: N/A
-* Power: 5v USB from Boss
+* Power: 5v USB from USB hub
 * Net: N/A
 * OS: [custom](/docs/subprojects/statusinator/)
-* Location: Bottom right atop Switch
+* Location: Back right of top board
 
 
 ### Node 1
 {{<image path="images/layout-export-node1.png" height=250 class="layoutpic">}}
 * IP: 192.168.122.11
-* Power: 12v Port 4
+* Power: 12v bus
 * Relay: Port 1
-* Net: Port 6
+* Net: Port 1
 
 
 ### Node 2
 {{<image path="images/layout-export-node2.png" height=250 class="layoutpic">}}
 * IP: 192.168.122.12
-* Power: 12v Port 5
+* Power: 12v bus
 * Relay: Port 2
-* Net: Port 5
+* Net: Port 2
 
 
 ### Node 3
 {{<image path="images/layout-export-node3.png" height=250 class="layoutpic">}}
 * IP: 192.168.122.13
-* Power: 12v Port 6
+* Power: 12v bus
 * Relay: Port 3
-* Net: Port 4
+* Net: Port 3
 
 
 ### Node 4
 {{<image path="images/layout-export-node4.png" height=250 class="layoutpic">}}
 * IP: 192.168.122.14
-* Power: 12v Port 7
+* Power: 12v bus
 * Relay: Port 4
-* Net: Port 3
+* Net: Port 4
 
 
 ### Node 5
 {{<image path="images/layout-export-node5.png" height=250 class="layoutpic">}}
 * IP: 192.168.122.15
-* Power: 12v Port 8
+* Power: 12v bus
 * Relay: Port 5
-* Net: Port 8
+* Net: Port 5
 
 
 ### Node 6
 {{<image path="images/layout-export-node6.png" height=250 class="layoutpic">}}
 * IP: 192.168.122.16
-* Power: 12v Port 9
+* Power: 12v bus
 * Relay: Port 6
-* Net: Port 7
+* Net: Port 6

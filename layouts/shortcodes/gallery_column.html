@@ -1,7 +1,10 @@
 <!-- Folder location -->
 {{ $folder := .Get "folder" | default "images/" }}
+{{ if not (strings.HasSuffix $folder "/") }}
+  {{ $folder = printf "%s/" $folder }}
+{{ end }}
 {{ $randomize := .Get "randomize" | default false}}
-{{ $imageFiles := .Page.Resources.Match (printf "%s*" $folder) }}
+{{ $imageFiles := where (.Page.Resources.Match (printf "%s*" $folder)) "ResourceType" "image" }}
 {{ $uniqueID := .Get "uniqueID" | default "1"}}
 
 <!-- scale of the lighbox image -->

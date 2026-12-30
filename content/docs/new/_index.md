@@ -22,6 +22,13 @@ Well... labinator got bumped. Literally.
 
 The carnage to the lab node and screen holsters was... complete. PLA is too brittle to tolerate a fall from a cart.
 
+* Both touch screens had the USB connector ripped clean off the board. I do not have the tools/skill to resolder these tiny joints
+* Complete failure of 3 of the 6 node mounts. Partial failure of 2. Only 1 survived.
+* Complete failure of all four touchscreen mounts, the router mount, and the "boss" node mount
+* 1 HDMI cable bent/snapped at the connector
+* Receiving end on bent HDMI calbe on the touch monitor was mangled - it was salvageable
+* 1 node pretending it doesn't have a disk installed anymore - after rebuild, that node failed completely
+
 It shall... rise again.
 
 

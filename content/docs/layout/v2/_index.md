@@ -15,6 +15,25 @@ Labinator is made from a bunch of cheap parts bolted to a board, but what is int
 
 The images trace cables with the color key of <span style="color:red">power</span>, <span style="color:green">network</span>, <span style="color:blue">power toggle</span>.
 
+{{% details title="Node BIOS settings"}}
+Changes from stock BIOS configuration
+* Advanced
+  * Network
+    * Enabled, both (reboot to pick up changes)
+* Boot
+  * Quiet disabled
+  * Fast disabled
+  * Uefi boot priorities
+    * IPv4
+    * Disk
+    * IPv6
+  * Order
+    * Uefi network
+    * Network
+    * SD
+    * HD
+{{% /details %}}
+
 ### Wally
 {{<image path="images/layout-export-wally.png" height=250 class="layoutpic">}}
 * IP: 192.168.122.1

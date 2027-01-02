@@ -14,6 +14,7 @@ Well, if I'm building it from the ground up, I might as well make some changes!
 * I noticed that Sidero Labs changed the Talos installation procedure to pull from the the image factory - but only after I saw unexpected WAN traffic while plugged in to a network. To catch this sooner, I tossed a default "airgapped" policy for every node to prevent Internet.
 * Added a configurable filter for log lines going to [statusinator](/docs/subprojects/statusinator/) because being connected to a network can complain about lots of WAN blocks.
 * Promoted the [reliability tester](https://github.com/DRuggeri/labinator_labwatch/tree/main/reliability-test) up to the main lab System screen so users can launch labs in a loop.
+* Switched our hypervisors from a Debian general purpose live distro to Alpine's minirootfs. Going from ~400Mb OS size down to ~140Mb cut hypervisor boot times by 30 to 40 seconds.
 
 ### End of '25
 Well... labinator got bumped. Literally.
